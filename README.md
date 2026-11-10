@@ -1,93 +1,110 @@
-# witch-monitor
+# witch-monitor – Monitor für Hexerei-Anschuldigungen in Afrika
 
-
-
-## Getting started
-
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+Sammelt Meldungen über Menschen, die in Afrika der Hexerei beschuldigt und deshalb
+angegriffen, getötet, verbrannt oder vertrieben werden. Fasst Duplikate zu Vorfällen
+zusammen und schickt ein tägliches Digest.
 
 ```
-cd existing_repo
-git remote add origin https://gitlab.com/torstenalbrecht/witch-monitor.git
-git branch -M main
-git push -uf origin main
+GDELT ─┐
+GNews ─┼─► items ─► Ollama (Klassifikation + Extraktion) ─► incidents ─► Digest (.md / Signal)
+X-API ─┘   (optional, Budget-Limit, bevorzugt "triggered")
 ```
 
-## Integrate with your tools
+## Quellen
 
-* [Set up project integrations](https://gitlab.com/torstenalbrecht/witch-monitor/-/settings/integrations)
+| Quelle | Kosten | Rolle |
+|---|---|---|
+| GDELT DOC 2.0 | kostenlos | Basis, weltweite Online-Medien, Titel |
+| Google-News-RSS | kostenlos | Basis, afrikanische Editionen EN/FR/PT/SW |
+| X-API v2 Recent Search | 0,005 $/Post, Pay-per-use | optional, frühe Hinweise und Augenzeugen |
 
-## Collaborate with your team
+**X-Modi** (`X_MODE`):
+- `off`: kein X
+- `triggered` (empfohlen): X wird nur abgefragt, wenn News/GDELT in den letzten 48 h einen
+  Vorfall gemeldet haben. Die Suchanfrage wird um diese Orte/Länder ergänzt. Das ist günstig und zielgenau.
+- `always`: Basisabfragen jede Runde, mit `since_id`
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+Das Monatsbudget (`X_MONTHLY_BUDGET_USD`) wird in der Tabelle `x_usage` mitgezählt.
+Ist es erreicht, stoppt X bis Monatsende. Zusätzlich solltest du in der X Developer Console ein
+Ausgabenlimit setzen.
 
-## Test and Deploy
+## Status eines Vorfalls
 
-Use the built-in continuous integration in GitLab.
+| Status | Bedeutung |
+|---|---|
+| `mehrfach` | ≥ 2 verschiedene Medien-Domains |
+| `gemeldet` | 1 Medium |
+| `unbestaetigt` | nur Social Media, vor Verwendung prüfen |
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+## Start
 
-***
+```bash
+cp .env.example .env              # Passwörter, OLLAMA_URL, ggf. X-Token, Signal eintragen
+ollama pull qwen2.5:7b-instruct   # auf dem Ollama-Host
+podman compose up -d --build      # oder docker compose
+podman compose logs -f monitor
+```
 
-# Editing this README
+Mit Signal-Container:
+```bash
+podman compose --profile signal up -d
+# einmalig koppeln: http://localhost:8080/v1/qrcodelink?device_name=witch-monitor
+```
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+Lokal ohne Container:
+```bash
+pip install -e '.[dev]'
+export $(grep -v '^#' .env | xargs)
+python -m witch_monitor.run init-db
+python -m witch_monitor.run collect -v
+python -m witch_monitor.run classify -v
+python -m witch_monitor.run digest
+pytest
+```
 
-## Suggestions for a good README
+## Befehle
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+| Befehl | Was |
+|---|---|
+| `init-db` | Schema anlegen (idempotent) |
+| `collect` | alle Quellen abfragen, neue Items speichern |
+| `classify` | offene Items per Ollama prüfen und Vorfällen zuordnen |
+| `digest` | Digest seit letztem Lauf nach `output/` schreiben und per Signal senden |
+| `purge` | alte Volltexte löschen, irrelevante Items entfernen |
+| `once` | collect, classify und digest (falls fällig) |
+| `loop` | `once` alle `COLLECT_INTERVAL_MIN` Minuten (Standard im Container) |
 
-## Name
-Choose a self-explaining name for your project.
+## Suchbegriffe anpassen
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+`config/keywords.yaml`: je Sprache eine GDELT-Query, Google-News-Queries mit Editionen
+und eine X-Query. Die Begriffe sind bewusst breit gehalten. Das LLM filtert Filme, Religion,
+Satire usw. heraus. Abgelehnte Treffer stehen mit Begründung in `items.classification`.
+Damit lässt sich prüfen, ob Begriffe zu viel Rauschen erzeugen.
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+Nützliche Abfragen:
+```sql
+-- Was das LLM verworfen hat
+SELECT title, body, classification->>'summary_de' FROM items WHERE status='irrelevant' ORDER BY fetched_at DESC LIMIT 50;
+-- Trefferquote je Query
+SELECT query_label, count(*) FILTER (WHERE status='relevant') AS rel, count(*) FROM items GROUP BY 1 ORDER BY 2 DESC;
+-- X-Verbrauch
+SELECT month, post_reads, post_reads * 0.005 AS usd FROM x_usage;
+```
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+## Datenschutz und Opferschutz
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+- Es werden **keine Medien** (Bilder/Videos) geladen oder gespeichert, nur Links und Text.
+- Das LLM ist angewiesen, in Zusammenfassungen **keine Opfernamen** und keine grausamen Details
+  zu nennen.
+- Volltexte werden nach `BODY_RETENTION_DAYS` gelöscht. Danach bleiben nur Link und Metadaten.
+- Vor einer Veröffentlichung von Einträgen: Namen, Bilder und Ortsangaben auf Dörfer-Ebene
+  prüfen, besonders wenn Minderjährige betroffen sind.
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+## Offene Punkte / Ideen
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+- Volltext der News-Artikel holen (trafilatura), um die Extraktion zu verbessern. Das bringt mehr
+  Genauigkeit, braucht aber auch mehr Speicher und Pflege.
+- Swahili-Abdeckung prüfen: GDELT und Google News liefern dort evtl. wenig.
+- Weitere Sprachen: Hausa, Amharisch, Lingala, Chichewa.
+- Export als CSV/JSON für Crisis in Data.
+- Kleine Review-Oberfläche (FastAPI + HTMX), um Vorfälle manuell zu bestätigen oder zusammenzuführen.

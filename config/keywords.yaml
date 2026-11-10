@@ -1,0 +1,62 @@
+# Suchbegriffe je Sprache.
+#
+# gdelt:  GDELT DOC 2.0 Syntax – Phrasen in "", OR nur innerhalb (), Gruppen werden UND-verknüpft.
+#         sourcelang: beschränkt auf die Originalsprache der Quelle.
+# gnews:  Google-News-RSS-Suche. `when:2d` = letzte 2 Tage. Jede Query läuft gegen jede Edition.
+# x:      X-API v2 Recent Search (max. 512 Zeichen). Im Modus "triggered" wird
+#         automatisch ein Orts-/Ländergruppe angehängt.
+#
+# Begriffe bewusst breit halten – das LLM sortiert Rauschen (Filme, Religion, Satire) aus.
+
+languages:
+  en:
+    gdelt: '(witchcraft OR sorcery OR "suspected witch" OR "accused of witchcraft") (lynched OR "burned alive" OR "set ablaze" OR "mob justice" OR killed) sourcelang:english'
+    gnews:
+      editions:
+        - {hl: en-NG, gl: NG, ceid: "NG:en"}
+        - {hl: en-KE, gl: KE, ceid: "KE:en"}
+        - {hl: en-GH, gl: GH, ceid: "GH:en"}
+        - {hl: en-ZA, gl: ZA, ceid: "ZA:en"}
+        - {hl: en-UG, gl: UG, ceid: "UG:en"}
+        - {hl: en-TZ, gl: TZ, ceid: "TZ:en"}
+      queries:
+        - 'witchcraft (lynched OR "burned alive" OR "set ablaze" OR mob) when:2d'
+        - '"accused of witchcraft" when:2d'
+        - '"suspected witch" OR "alleged witch" when:2d'
+    x: '(witchcraft OR sorcery OR "accused of being a witch" OR "suspected witch") (burned OR lynched OR mob OR killed OR "set ablaze") -is:retweet -is:reply lang:en'
+
+  fr:
+    gdelt: '(sorcellerie OR sorcier OR sorcière OR "accusé de sorcellerie") (lynché OR "brûlé vif" OR "vindicte populaire" OR tué) sourcelang:french'
+    gnews:
+      editions:
+        - {hl: fr, gl: SN, ceid: "SN:fr"}
+        - {hl: fr, gl: CM, ceid: "CM:fr"}
+        - {hl: fr, gl: CI, ceid: "CI:fr"}
+        - {hl: fr, gl: FR, ceid: "FR:fr"}
+      queries:
+        - 'sorcellerie (lynché OR "brûlé vif" OR "vindicte populaire") when:2d'
+        - '"accusé de sorcellerie" OR "accusée de sorcellerie" when:2d'
+    x: '(sorcellerie OR sorcier OR sorcière) ("brûlé vif" OR "brûlée vive" OR lynché OR lynchée OR "vindicte populaire") -is:retweet lang:fr'
+
+  pt:
+    gdelt: '(feitiçaria OR feiticeiro OR feiticeira) (linchado OR linchada OR queimado OR queimada OR morto) sourcelang:portuguese'
+    gnews:
+      editions:
+        - {hl: pt-PT, gl: PT, ceid: "PT:pt-150"}
+        - {hl: pt-BR, gl: BR, ceid: "BR:pt-419"}
+      queries:
+        - 'feitiçaria (linchado OR queimado OR Moçambique OR Angola) when:2d'
+    x: '(feitiçaria OR feiticeiro OR feiticeira) (queimado OR queimada OR linchado OR linchada) -is:retweet lang:pt'
+
+  sw:
+    # GDELT übersetzt viele Sprachen maschinell; für Swahili lieber englische
+    # Begriffe mit sourcecountry: kombinieren, wenn das hier zu wenig liefert.
+    gdelt: '(uchawi OR wachawi OR mchawi) sourcelang:swahili'
+    gnews:
+      editions:
+        - {hl: sw, gl: KE, ceid: "KE:sw"}
+        - {hl: sw, gl: TZ, ceid: "TZ:sw"}
+      queries:
+        - 'uchawi (kuchomwa OR kuuawa OR wananchi) when:2d'
+        - 'mchawi kuchomwa moto when:2d'
+    x: '(uchawi OR wachawi OR mchawi) (kuchomwa OR kuuawa OR moto) -is:retweet'

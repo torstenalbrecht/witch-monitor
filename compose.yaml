@@ -1,0 +1,49 @@
+# Läuft mit `podman compose up -d` oder `docker compose up -d`.
+# Ollama wird extern erwartet (OLLAMA_URL in .env).
+
+services:
+  db:
+    image: docker.io/library/postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: witch_monitor
+      POSTGRES_DB: witch_monitor
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD fehlt}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U witch_monitor"]
+      interval: 10s
+      retries: 5
+
+  monitor:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      TZ: Europe/Berlin
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./output:/app/output
+      - ./config:/app/config:ro
+    extra_hosts:
+      - "host.containers.internal:host-gateway"
+
+  # Optional: eigener Signal-Absender. Einmalig koppeln über
+  #   http://localhost:8080/v1/qrcodelink?device_name=witch-monitor
+  signal:
+    image: docker.io/bbernhard/signal-cli-rest-api:latest
+    profiles: ["signal"]
+    restart: unless-stopped
+    environment:
+      MODE: json-rpc
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - signal:/home/.local/share/signal-cli
+
+volumes:
+  pgdata:
+  signal:
