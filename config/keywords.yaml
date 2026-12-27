@@ -1,12 +1,12 @@
-# Suchbegriffe je Sprache.
+# Search terms per language.
 #
-# gdelt:  GDELT DOC 2.0 Syntax – Phrasen in "", OR nur innerhalb (), Gruppen werden UND-verknüpft.
-#         sourcelang: beschränkt auf die Originalsprache der Quelle.
-# gnews:  Google-News-RSS-Suche. `when:2d` = letzte 2 Tage. Jede Query läuft gegen jede Edition.
-# x:      X-API v2 Recent Search (max. 512 Zeichen). Im Modus "triggered" wird
-#         automatisch ein Orts-/Ländergruppe angehängt.
+# gdelt:  GDELT DOC 2.0 syntax – phrases in "", OR only inside (), groups are combined with AND.
+#         sourcelang: restricts to the original language of the source.
+# gnews:  Google News RSS search. `when:2d` = last 2 days. Every query runs against every edition.
+# x:      X API v2 recent search (max. 512 characters). In "triggered" mode a
+#         place/country group is appended automatically.
 #
-# Begriffe bewusst breit halten – das LLM sortiert Rauschen (Filme, Religion, Satire) aus.
+# Terms are deliberately broad – the LLM filters out the noise (films, religion, satire).
 
 languages:
   en:
@@ -49,8 +49,8 @@ languages:
     x: '(feitiçaria OR feiticeiro OR feiticeira) (queimado OR queimada OR linchado OR linchada) -is:retweet lang:pt'
 
   sw:
-    # GDELT übersetzt viele Sprachen maschinell; für Swahili lieber englische
-    # Begriffe mit sourcecountry: kombinieren, wenn das hier zu wenig liefert.
+    # GDELT machine-translates many languages; for Swahili it is better to combine
+    # English terms with sourcecountry: if this returns too little.
     gdelt: '(uchawi OR wachawi OR mchawi) sourcelang:swahili'
     gnews:
       editions:

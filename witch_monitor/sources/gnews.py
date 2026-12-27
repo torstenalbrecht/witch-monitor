@@ -1,4 +1,4 @@
-"""Google-News-RSS-Suche – kostenlos, ohne Schlüssel."""
+"""Google News RSS search – free, no key."""
 from __future__ import annotations
 
 import html
@@ -39,7 +39,7 @@ def parse(feed_text: str, label: str, lang: str) -> list[RawItem]:
         domain = urlparse(src_href).netloc if src_href else None
         items.append(RawItem(
             source="gnews",
-            # Google-Links sind Redirects; die ID ist über Editionen hinweg gleich
+            # Google links are redirects; the ID is the same across editions
             external_id=stable_id(e.get("id") or link),
             url=link,
             title=e.get("title"),

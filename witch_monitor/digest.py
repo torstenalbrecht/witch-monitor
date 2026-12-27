@@ -1,4 +1,4 @@
-"""Tägliches Digest als Markdown-Datei und optional per Signal."""
+"""Daily digest as a Markdown file and optionally via Signal."""
 from __future__ import annotations
 
 import logging
@@ -60,7 +60,7 @@ def render(incidents: list[dict], sources: dict[int, list[dict]], day: datetime)
 
 
 def render_plain(md: str) -> str:
-    """Signal kann kein Markdown – einfache Umwandlung in Klartext."""
+    """Signal can't render Markdown – simple conversion to plain text."""
     out = []
     for line in md.splitlines():
         line = line.lstrip("#").strip() if line.startswith("#") else line
@@ -93,14 +93,14 @@ def run(conn, settings, client: httpx.Client) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"digest-{now:%Y-%m-%d}.md"
     path.write_text(md, encoding="utf-8")
-    log.info("Digest: %d Vorfälle -> %s", len(incidents), path)
+    log.info("Digest: %d incidents -> %s", len(incidents), path)
 
     if settings.signal_url and settings.signal_number and settings.signal_recipients and incidents:
         try:
             send_signal(client, settings.signal_url, settings.signal_number,
                         settings.signal_recipients, render_plain(md))
         except httpx.HTTPError as exc:
-            log.error("Signal-Versand fehlgeschlagen: %s", exc)
+            log.error("Sending via Signal failed: %s", exc)
 
     db.kv_set(conn, "last_digest_at", now.isoformat())
     db.kv_set(conn, "last_digest_date", now.strftime("%Y-%m-%d"))

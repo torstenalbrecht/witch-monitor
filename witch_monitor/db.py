@@ -12,12 +12,12 @@ from psycopg.rows import dict_row
 from .models import NEWS_SOURCES, Classification, RawItem
 
 def _schema_path() -> Path:
-    # Quellbaum (Entwicklung) oder Arbeitsverzeichnis (Container, pip install .)
+    # Source tree (development) or working directory (container, pip install .)
     for p in (Path(__file__).resolve().parent.parent / "sql" / "schema.sql",
               Path.cwd() / "sql" / "schema.sql"):
         if p.exists():
             return p
-    raise FileNotFoundError("sql/schema.sql nicht gefunden")
+    raise FileNotFoundError("sql/schema.sql not found")
 
 
 @contextmanager
@@ -108,7 +108,7 @@ def create_incident(conn, c: Classification) -> int:
 
 
 def merge_into_incident(conn, incident_id: int, c: Classification) -> None:
-    """Füllt Lücken; Opferzahlen werden auf den Höchstwert gesetzt."""
+    """Fills gaps; casualty figures are set to the highest value."""
     conn.execute(
         """UPDATE incidents SET
              country_name    = COALESCE(country_name, %s),
@@ -146,7 +146,7 @@ def refresh_incident_counts(conn, incident_id: int) -> None:
 
 
 def recent_news_places(conn, hours: int = 48) -> list[str]:
-    """Orte/Länder aus News-bestätigten Vorfällen – Grundlage für X im Modus 'triggered'."""
+    """Places/countries from news-confirmed incidents – the basis for X in 'triggered' mode."""
     rows = conn.execute(
         """SELECT location, country_name FROM incidents
            WHERE news_items > 0 AND last_seen > now() - make_interval(hours => %s)
@@ -199,7 +199,7 @@ def add_x_reads(conn, n: int) -> None:
     conn.commit()
 
 
-# --- Datenschutz -------------------------------------------------------------
+# --- Privacy -----------------------------------------------------------------
 
 def purge(conn, retention_days: int) -> tuple[int, int]:
     bodies = conn.execute(
@@ -207,8 +207,8 @@ def purge(conn, retention_days: int) -> tuple[int, int]:
            WHERE body IS NOT NULL AND fetched_at < now() - make_interval(days => %s)""",
         (retention_days,),
     ).rowcount
-    # Irrelevante Treffer komplett löschen (GDELT/News schauen nur wenige Tage zurück,
-    # werden also nicht erneut geholt; X arbeitet mit since_id)
+    # Delete irrelevant hits completely (GDELT/News only look back a few days,
+    # so they are not fetched again; X works with since_id)
     deleted = conn.execute(
         """DELETE FROM items
            WHERE status = 'irrelevant' AND fetched_at < now() - make_interval(days => %s)""",

@@ -1,4 +1,4 @@
-"""Zuordnung neuer Treffer zu bestehenden Vorfällen."""
+"""Matching new hits to existing incidents."""
 from __future__ import annotations
 
 import re
@@ -32,7 +32,7 @@ def _dates_compatible(c: Classification, inc: dict, now: datetime) -> bool:
 
 
 def score(c: Classification, inc: dict, now: datetime | None = None) -> float:
-    """0 = passt nicht, sonst Ähnlichkeitswert (höher = besser)."""
+    """0 = no match, otherwise a similarity score (higher = better)."""
     now = now or datetime.now(timezone.utc)
     if (c.country_code or None) != (inc.get("country_code") or None):
         return 0.0
@@ -45,7 +45,7 @@ def score(c: Classification, inc: dict, now: datetime | None = None) -> float:
         if loc >= LOCATION_THRESHOLD:
             return loc + summ / 10
         return 0.0
-    # Ohne Ortsangabe muss die Zusammenfassung sehr ähnlich sein
+    # Without a place the summary has to be very similar
     return summ if summ >= SUMMARY_THRESHOLD else 0.0
 
 

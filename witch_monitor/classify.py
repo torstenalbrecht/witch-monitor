@@ -1,4 +1,4 @@
-"""Klassifikation und Extraktion per Ollama (Structured Output)."""
+"""Classification and extraction with Ollama (structured output)."""
 from __future__ import annotations
 
 import json
@@ -13,8 +13,8 @@ log = logging.getLogger(__name__)
 
 CATEGORIES = ["killing", "attack", "banishment", "accusation", "other"]
 
-# Keine Nullable-Typen im Schema – das verträgt nicht jede Ollama-Version.
-# Unbekannt = "" bzw. -1, wird in normalize() zu None.
+# No nullable types in the schema – not every Ollama version can handle them.
+# Unknown = "" or -1, turned into None in normalize().
 SCHEMA = {
     "type": "object",
     "properties": {

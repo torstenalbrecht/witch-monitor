@@ -1,4 +1,4 @@
-"""GDELT DOC 2.0 API – kostenlos, ca. 1 Anfrage / 5 s erlaubt."""
+"""GDELT DOC 2.0 API – free, about 1 request / 5 s allowed."""
 from __future__ import annotations
 
 import json
@@ -33,7 +33,7 @@ def parse(data: dict, label: str) -> list[RawItem]:
             external_id=stable_id(url),
             url=url,
             title=art.get("title"),
-            body=None,  # GDELT liefert keinen Text – Titel reicht für die Vorklassifikation
+            body=None,  # GDELT returns no text – the title is enough for pre-classification
             lang=art.get("language"),
             domain=art.get("domain"),
             published_at=published,
@@ -62,10 +62,10 @@ def fetch(client: httpx.Client, query: str, label: str, lookback_hours: int) -> 
     except httpx.HTTPError as exc:
         log.warning("GDELT %s: %s", label, exc)
         return []
-    # Bei Syntaxfehlern antwortet GDELT mit Klartext statt JSON
+    # On syntax errors GDELT answers with plain text instead of JSON
     try:
         data = resp.json()
     except json.JSONDecodeError:
-        log.warning("GDELT %s: keine JSON-Antwort: %s", label, resp.text[:200])
+        log.warning("GDELT %s: no JSON response: %s", label, resp.text[:200])
         return []
     return parse(data, label)

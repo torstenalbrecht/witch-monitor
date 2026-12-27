@@ -1,1 +1,1 @@
-"""witch-monitor – Monitor für Hexerei-Anschuldigungen und Gewalt in Afrika."""
+"""witch-monitor – monitor for witchcraft accusations and violence in Africa."""

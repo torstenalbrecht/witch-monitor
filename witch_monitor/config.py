@@ -35,19 +35,19 @@ class Settings:
 
     @property
     def x_post_budget(self) -> int:
-        """Wie viele Post-Reads das Monatsbudget erlaubt."""
+        """How many post reads the monthly budget allows."""
         return int(self.x_monthly_budget_usd / self.x_cost_per_post)
 
     @classmethod
     def from_env(cls) -> "Settings":
         db = _env("DATABASE_URL")
         if not db:
-            raise SystemExit("DATABASE_URL fehlt (siehe .env.example)")
+            raise SystemExit("DATABASE_URL is missing (see .env.example)")
         mode = (_env("X_MODE", "off") or "off").lower()
         if mode not in {"off", "triggered", "always"}:
-            raise SystemExit(f"X_MODE ungültig: {mode}")
+            raise SystemExit(f"invalid X_MODE: {mode}")
         if mode != "off" and not _env("X_BEARER_TOKEN"):
-            raise SystemExit("X_MODE ist aktiv, aber X_BEARER_TOKEN fehlt")
+            raise SystemExit("X_MODE is active, but X_BEARER_TOKEN is missing")
         recipients = [r.strip() for r in (_env("SIGNAL_RECIPIENTS", "") or "").split(",") if r.strip()]
         return cls(
             database_url=db,
@@ -75,5 +75,5 @@ def load_keywords(path: str | Path) -> dict:
     with open(path, encoding="utf-8") as fh:
         data = yaml.safe_load(fh)
     if not isinstance(data, dict) or "languages" not in data:
-        raise SystemExit(f"{path}: Schlüssel 'languages' fehlt")
+        raise SystemExit(f"{path}: key 'languages' is missing")
     return data

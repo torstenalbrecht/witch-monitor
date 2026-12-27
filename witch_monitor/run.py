@@ -18,7 +18,7 @@ log = logging.getLogger("witch_monitor")
 USER_AGENT = "witch-monitor/0.1 (humanitarian monitoring)"
 
 
-# --- Sammeln -----------------------------------------------------------------
+# --- Collect -----------------------------------------------------------------
 
 def collect_news(client: httpx.Client, settings: Settings, keywords: dict) -> list[RawItem]:
     items: list[RawItem] = []
@@ -37,7 +37,7 @@ def collect_x(conn, client: httpx.Client, settings: Settings, keywords: dict) ->
         return []
     places = db.recent_news_places(conn) if settings.x_mode == "triggered" else []
     if settings.x_mode == "triggered" and not places:
-        log.info("X: keine aktuellen News-Vorfälle – keine Abfrage")
+        log.info("X: no recent news incidents – no query")
         return []
 
     items: list[RawItem] = []
@@ -47,13 +47,13 @@ def collect_x(conn, client: httpx.Client, settings: Settings, keywords: dict) ->
             continue
         remaining = settings.x_post_budget - db.x_reads_this_month(conn)
         if remaining < 10:
-            log.warning("X: Monatsbudget erschöpft (%s $)", settings.x_monthly_budget_usd)
+            log.warning("X: monthly budget used up (%s $)", settings.x_monthly_budget_usd)
             break
         query = xapi.build_triggered_query(base, places) if places else base
         if not query:
             continue
         label = f"x:{lang}:{settings.x_mode}"
-        # since_id nur im Modus 'always' – im Triggermodus ändert sich die Query laufend
+        # since_id only in 'always' mode – in triggered mode the query keeps changing
         since_key = f"x_since:{label}"
         since_id = db.kv_get(conn, since_key) if settings.x_mode == "always" else None
         got, newest = xapi.fetch(client, settings.x_bearer_token, query, label,
@@ -72,10 +72,10 @@ def cmd_collect(conn, client, settings) -> None:
     n_news = db.insert_items(conn, news)
     x_items = collect_x(conn, client, settings, keywords)
     n_x = db.insert_items(conn, x_items)
-    log.info("Gesammelt: %d News (%d neu), %d X (%d neu)", len(news), n_news, len(x_items), n_x)
+    log.info("Collected: %d news (%d new), %d X (%d new)", len(news), n_news, len(x_items), n_x)
 
 
-# --- Klassifizieren ------------------------------------------------------------
+# --- Classify -----------------------------------------------------------------
 
 def cmd_classify(conn, client, settings, limit: int = 200) -> None:
     pending = db.pending_items(conn, limit)
@@ -83,8 +83,8 @@ def cmd_classify(conn, client, settings, limit: int = 200) -> None:
     for item in pending:
         try:
             c = classify(client, settings.ollama_url, settings.ollama_model, item)
-        except Exception as exc:  # Ollama-Fehler, kaputtes JSON …
-            log.warning("Klassifikation item %s fehlgeschlagen: %s", item["id"], exc)
+        except Exception as exc:  # Ollama error, broken JSON …
+            log.warning("Classification of item %s failed: %s", item["id"], exc)
             db.mark_item(conn, item["id"], "error")
             conn.commit()
             continue
@@ -104,13 +104,13 @@ def cmd_classify(conn, client, settings, limit: int = 200) -> None:
         db.refresh_incident_counts(conn, incident_id)
         conn.commit()
         relevant += 1
-    log.info("Klassifiziert: %d, davon relevant: %d", len(pending), relevant)
+    log.info("Classified: %d, relevant: %d", len(pending), relevant)
 
 
-# --- Schleife ------------------------------------------------------------------
+# --- Loop ----------------------------------------------------------------------
 
 def digest_due(conn, settings) -> bool:
-    now = datetime.now()  # lokale Zeit des Containers (TZ setzen!)
+    now = datetime.now()  # local time of the container (set TZ!)
     return now.hour >= settings.digest_hour and db.kv_get(conn, "last_digest_date") != now.strftime("%Y-%m-%d")
 
 
@@ -139,7 +139,7 @@ def main(argv: list[str] | None = None) -> None:
             try:
                 run_once(settings)
             except Exception:
-                log.exception("Durchlauf fehlgeschlagen")
+                log.exception("Run failed")
             time.sleep(settings.collect_interval_min * 60)
 
     if args.command == "once":
@@ -149,7 +149,7 @@ def main(argv: list[str] | None = None) -> None:
     with db.connect(settings.database_url) as conn, httpx.Client(headers={"User-Agent": USER_AGENT}) as client:
         if args.command == "init-db":
             db.init_db(conn)
-            log.info("Schema angelegt")
+            log.info("Schema created")
         elif args.command == "collect":
             cmd_collect(conn, client, settings)
         elif args.command == "classify":
@@ -158,7 +158,7 @@ def main(argv: list[str] | None = None) -> None:
             print(digest.run(conn, settings, client))
         elif args.command == "purge":
             bodies, deleted = db.purge(conn, settings.body_retention_days)
-            log.info("Purge: %d Texte entfernt, %d irrelevante Items gelöscht", bodies, deleted)
+            log.info("Purge: %d texts removed, %d irrelevant items deleted", bodies, deleted)
 
 
 if __name__ == "__main__":

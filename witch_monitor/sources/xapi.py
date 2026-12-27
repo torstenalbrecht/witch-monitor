@@ -1,9 +1,9 @@
-"""X-API v2 Recent Search (Pay-per-use) mit hartem Monatsbudget.
+"""X API v2 recent search (pay-per-use) with a hard monthly budget.
 
-Abgerechnet wird pro gelieferten Post. Deshalb:
-- nur eine Seite pro Abfrage (keine Paginierung)
-- since_id je Query, damit nichts doppelt gelesen wird
-- vor jeder Abfrage Budget-Check gegen die Tabelle x_usage
+Billing is per post delivered. Therefore:
+- only one page per query (no pagination)
+- since_id per query, so that nothing is read twice
+- a budget check against the table x_usage before every query
 """
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ MAX_QUERY_LEN = 512
 
 
 def build_triggered_query(base: str, places: list[str]) -> str | None:
-    """Hängt eine Ortsgruppe an die Basisabfrage, ohne 512 Zeichen zu überschreiten."""
+    """Appends a place group to the baseline query without exceeding 512 characters."""
     terms: list[str] = []
     for p in places:
         p = p.replace('"', "").strip()
@@ -66,7 +66,7 @@ def fetch(
     max_results: int,
     since_id: str | None,
 ) -> tuple[list[RawItem], str | None]:
-    """Gibt (Items, newest_id) zurück."""
+    """Returns (items, newest_id)."""
     params = {
         "query": query,
         "max_results": max(10, min(100, max_results)),
@@ -87,10 +87,10 @@ def fetch(
         log.warning("X %s: %s", label, exc)
         return [], None
     if resp.status_code == 429:
-        log.warning("X %s: Rate-Limit erreicht, überspringe", label)
+        log.warning("X %s: rate limit reached, skipping", label)
         return [], None
     if resp.status_code == 402:
-        log.error("X: Credits aufgebraucht (402) – Console prüfen")
+        log.error("X: credits used up (402) – check the console")
         return [], None
     if resp.status_code >= 400:
         log.warning("X %s: HTTP %s %s", label, resp.status_code, resp.text[:300])
