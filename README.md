@@ -1,5 +1,3 @@
-**English** · [Deutsch](README.de.md)
-
 # witch-monitor – monitor for witchcraft accusations in Africa
 
 Collects reports about people in Africa who are accused of witchcraft and are therefore
