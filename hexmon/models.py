@@ -9,7 +9,10 @@ SOCIAL_SOURCES = {"x"}
 
 
 def stable_id(value: str) -> str:
-    return hashlib.sha1(value.encode("utf-8")).hexdigest()
+    # Only an identifier for recognizing known items. The IDs are stored in the
+    # database, so a different algorithm would import every item again.
+    # nosemgrep: insecure-hash-algorithm-sha1 -- identifier only, not used for security
+    return hashlib.sha1(value.encode("utf-8"), usedforsecurity=False).hexdigest()
 
 
 @dataclass
